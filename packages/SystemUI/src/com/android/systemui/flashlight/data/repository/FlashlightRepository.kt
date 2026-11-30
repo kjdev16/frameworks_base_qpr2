@@ -16,6 +16,7 @@
 
 package com.android.systemui.flashlight.data.repository
 
+import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
@@ -24,11 +25,13 @@ import android.hardware.camera2.CameraManager.TorchCallback
 import android.provider.Settings
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.flashlight.flags.FlashlightStrength
 import com.android.systemui.flashlight.shared.logger.FlashlightLogger
 import com.android.systemui.flashlight.shared.model.FlashlightModel
+import com.android.systemui.res.R
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.util.asIndenting
@@ -91,6 +94,7 @@ constructor(
     private val packageManager: PackageManager,
     private val logger: FlashlightLogger,
     private val userRepo: UserRepository,
+    @Application private val context: Context,
 ) : FlashlightRepository, CoreStartable {
 
     private sealed interface FlashlightInfo {
@@ -411,7 +415,10 @@ constructor(
 
                         activeFadeJob = bgScope.launch {
                             val totalSteps = 12
-                            val totalDurationMs = 250L
+                            val totalDurationMs =
+                                context.resources.getInteger(
+                                    R.integer.config_flashlightToggleFadeDurationMs
+                                ).toLong()
                             val stepDelayMs = totalDurationMs / totalSteps
 
                             if (enabled) {

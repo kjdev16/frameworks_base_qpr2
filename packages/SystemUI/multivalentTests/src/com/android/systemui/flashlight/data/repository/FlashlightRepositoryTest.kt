@@ -19,6 +19,7 @@ package com.android.systemui.flashlight.data.repository
 import android.content.packageManager
 import android.content.pm.PackageManager
 import android.content.pm.UserInfo
+import android.content.testableContext
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager.TorchCallback
 import android.platform.test.annotations.EnableFlags
@@ -32,6 +33,7 @@ import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.google.common.truth.Truth.assertThat
@@ -394,6 +396,47 @@ class FlashlightRepositoryTest : SysuiTestCase() {
             assertThat(state)
                 .isEqualTo(
                     FlashlightModel.Available.Level(false, DEFAULT_MAX_LEVEL, DEFAULT_MAX_LEVEL)
+                )
+        }
+
+    @Test
+    fun disableThenEnable_usesConfiguredFadeDurationAndSavedLevel() =
+        kosmos.runTest {
+            testableContext.orCreateTestableResources.addOverride(
+                R.integer.config_flashlightToggleFadeDurationMs,
+                120,
+            )
+            injectCameraCharacteristics(true, CameraCharacteristics.LENS_FACING_BACK)
+            startFlashlightRepository(true)
+            val state by collectLastValue(underTest.state)
+
+            underTest.setLevel(DEFAULT_MAX_LEVEL)
+            runCurrent()
+
+            Mockito.clearInvocations(cameraManager)
+            underTest.setEnabled(false)
+            runCurrent()
+            advanceTimeBy(119)
+            runCurrent()
+            verify(cameraManager, never()).setTorchMode(anyString(), Mockito.eq(false))
+            advanceTimeBy(1)
+            runCurrent()
+            verify(cameraManager, times(1)).setTorchMode(anyString(), Mockito.eq(false))
+
+            Mockito.clearInvocations(cameraManager)
+            underTest.setEnabled(true)
+            runCurrent()
+            advanceTimeBy(119)
+            runCurrent()
+            verify(cameraManager, never())
+                .turnOnTorchWithStrengthLevel(anyString(), Mockito.eq(DEFAULT_MAX_LEVEL))
+            advanceTimeBy(1)
+            runCurrent()
+            verify(cameraManager, times(1))
+                .turnOnTorchWithStrengthLevel(anyString(), Mockito.eq(DEFAULT_MAX_LEVEL))
+            assertThat(state)
+                .isEqualTo(
+                    FlashlightModel.Available.Level(true, DEFAULT_MAX_LEVEL, DEFAULT_MAX_LEVEL)
                 )
         }
 

@@ -16,6 +16,7 @@
 
 package com.android.systemui.flashlight.data.repository
 
+import android.content.applicationContext
 import android.content.packageManager
 import android.content.pm.PackageManager
 import com.android.systemui.camera.cameraManager
@@ -40,6 +41,7 @@ val Kosmos.flashlightRepository: FlashlightRepositoryImpl by
             packageManager,
             flashlightLogger,
             userRepository,
+            applicationContext,
         )
     }
 
